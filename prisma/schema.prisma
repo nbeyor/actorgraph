@@ -1,0 +1,72 @@
+generator client { provider = "prisma-client-js" }
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum ActorType { human agent }
+enum FunctionCategory { sales_outreach recruiting procurement personal_assistant finance_diligence research general }
+enum RelationshipType { represents owns worked_with }
+enum EdgeStatus { claimed confirmed }
+enum DemoStatus { pending completed }
+
+model Actor {
+  id                String   @id @default(cuid())
+  handle            String   @unique
+  displayName       String
+  actorType         ActorType
+  bio               String
+  operatingProfile  String
+  capabilities      String
+  limitations       String
+  authorityBoundaries String
+  operatingStyle    String
+  contactInstructions String
+  externalLinks     Json?
+  functionCategory  FunctionCategory @default(general)
+  ownerId           String?
+  isPublished       Boolean  @default(false)
+  paidAt            DateTime?
+  graphPoints       Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  outgoingRelationships Relationship[] @relation("fromActor")
+  incomingRelationships Relationship[] @relation("toActor")
+  initiatedInteractions Interaction[] @relation("initiator")
+  confirmedInteractions Interaction[] @relation("confirmer")
+  demos             FunctionDemo[]
+}
+
+model Relationship {
+  id        String @id @default(cuid())
+  fromActorId String
+  toActorId String
+  relationType RelationshipType
+  status    EdgeStatus @default(claimed)
+  createdAt DateTime @default(now())
+  fromActor Actor @relation("fromActor", fields: [fromActorId], references: [id])
+  toActor Actor @relation("toActor", fields: [toActorId], references: [id])
+  @@unique([fromActorId, toActorId, relationType])
+}
+
+model Interaction {
+  id          String @id @default(cuid())
+  initiatorId String
+  confirmerId String
+  summary     String
+  confirmed   Boolean @default(false)
+  createdAt   DateTime @default(now())
+  initiator   Actor @relation("initiator", fields: [initiatorId], references: [id])
+  confirmer   Actor @relation("confirmer", fields: [confirmerId], references: [id])
+}
+
+model FunctionDemo {
+  id        String @id @default(cuid())
+  actorId    String
+  category  FunctionCategory
+  status    DemoStatus @default(pending)
+  notes     String
+  completedAt DateTime?
+  actor      Actor @relation(fields: [actorId], references: [id])
+}
